@@ -6,6 +6,23 @@ import org.springframework.mock.web.*;
 import static org.assertj.core.api.Assertions.*;
 
 class GoogleOriginFilterTest {
+    @Test void standardForwardedHeaderPreservesVercelOriginWhenRailwayReplacesLegacyHost() throws Exception {
+        var cloud = new GoogleOriginFilter(new GoogleSettings(true, "fixture", "fixture", "https://app.example.test"));
+        for (String path : java.util.List.of("/oauth2/authorization/google", "/login/oauth2/code/google")) {
+            var request = new MockHttpServletRequest("GET", path);
+            request.setServletPath(path);
+            request.setScheme("https"); request.setServerName("backend.up.railway.app"); request.setServerPort(443);
+            request.addHeader("X-Forwarded-Host", "backend.up.railway.app");
+            request.addHeader("Forwarded", "proto=https;host=\"app.example.test\"");
+            var response = new MockHttpServletResponse();
+            boolean[] called = {false};
+            new org.springframework.web.filter.ForwardedHeaderFilter().doFilter(request, response,
+                    (forwarded, reply) -> cloud.doFilter(forwarded, reply, (a, b) -> called[0] = true));
+            assertThat(called[0]).as(path).isTrue();
+            assertThat(response.getRedirectedUrl()).isNull();
+        }
+    }
+
     private final GoogleOriginFilter filter = new GoogleOriginFilter(
             new GoogleSettings(true, "fixture", "fixture", "http://localhost:8080"));
     @Test void alternateAndHostileHostsRedirectBeforeStateIsCreated() throws Exception {

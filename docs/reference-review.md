@@ -1,5 +1,27 @@
 # Reference review and foundation decisions
 
+## Vercel/Railway OAuth proxy correction (2 December 2026)
+
+Live read-only checks confirmed that `/oauth2/authorization/google` redirected
+back to itself through the Vercel rewrite. Railway replaced X-Forwarded-Host;
+supplying the standard Forwarded header with the configured frontend origin
+instead reached Google's authorization endpoint. OAuth-scoped Vercel middleware
+now replaces incoming forwarding metadata with the actual browser request URL
+before the existing rewrite. The backend still requires its configured canonical
+origin and verified OAuth state; no provider/account-linking, cookie, CSRF or
+schema policy is relaxed. The original Google sequence reference is preserved.
+
+Validation: 154 frontend tests and production build passed, as did 532 backend
+unit/security tests and the 25-test PostgreSQL-backed IdentitySessionsIT suite.
+The frontend Docker image passed its tests/build on an isolated rerun; the first
+build encountered a 5-second timeout in an existing booking UI test while the
+backend verification was running. The Vercel helper is pinned at 3.12.0 and the
+compatible transitive ws lock entry was patched to 8.23.1; npm ci reports zero
+advisories. A live request using the actual middleware-generated header reached
+Google with the correct Vercel callback. The middleware has not been published;
+full credentialed Google sign-in awaits Vercel deployment. Other integration
+suites were not rerun for this OAuth-only change. Private env files are untouched.
+
 Reviewed on 1 November 2026 before creating application files. Existing references
 were preserved. This is a reconciliation log, not a claim that planned features exist.
 
