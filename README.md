@@ -528,6 +528,17 @@ See the [account settings contract](contracts/identity-account-settings.md).
 
 ### Optional Google sign-in
 
+For the split Vercel frontend/Railway backend deployment, keep Vercel's project
+root set to `frontend` so `middleware.js` is deployed. It preserves the public
+OAuth origin in the standard `Forwarded` header across Railway's proxy. Set
+`SERVER_FORWARD_HEADERS_STRATEGY=framework` on the backend, use the exact public
+HTTPS frontend URL for `GOOGLE_FRONTEND_ORIGIN` and `AUTH_ALLOWED_ORIGINS`, and
+set `AUTH_LOCALHOST_DEVELOPMENT=false`. Google Console's authorized redirect URI
+must be that frontend URL plus `/login/oauth2/code/google`. Redeploy Vercel after
+updating the middleware. The backend origin check, OAuth session/state checks and
+API CSRF protection remain enabled. Preview URLs must not impersonate production.
+
+
 For Docker, configure `GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`,
 `GOOGLE_CLIENT_SECRET`, and `GOOGLE_FRONTEND_ORIGIN` in private `backend/.env`.
 Use the same browser origin throughout the flow. With the default Compose origin
