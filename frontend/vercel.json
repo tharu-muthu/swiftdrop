@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://swiftdrop-production-245f4204.up.railway.app/api/:path*" },
+    { "source": "/oauth2/:path*", "destination": "https://swiftdrop-production-245f4204.up.railway.app/oauth2/:path*" },
+    { "source": "/login/oauth2/:path*", "destination": "https://swiftdrop-production-245f4204.up.railway.app/login/oauth2/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
