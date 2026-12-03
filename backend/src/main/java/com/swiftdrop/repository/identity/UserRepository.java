@@ -12,6 +12,9 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
+    interface AccountDisplay { UUID getId(); String getFullName(); String getEmail(); }
+    @Query("select u.id as id,u.fullName as fullName,u.email as email from User u where u.id in :ids")
+    java.util.List<AccountDisplay> displayForIds(@Param("ids") java.util.Collection<UUID> ids);
     @Query(value = """
             select u.id from swiftdrop.users u
             join swiftdrop.user_roles ur on ur.user_id=u.id
@@ -29,6 +32,21 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> lockById(@Param("id") UUID id);
-    @Query("select u from User u where :query = '' or lower(u.fullName) like concat('%', :query, '%') escape '!' or u.emailNormalized like concat('%', :query, '%') escape '!'")
-    Page<User> searchForAdmin(@Param("query") String query, Pageable pageable);
+    @Query(value = """
+            select u.* from swiftdrop.users u
+            where (:query = '' or lower(u.full_name) like concat('%', :query, '%') escape '!'
+                    or u.email_normalized like concat('%', :query, '%') escape '!')
+              and (:role = '' or exists (
+                    select 1 from swiftdrop.user_roles ur join swiftdrop.roles r on r.id=ur.role_id
+                    where ur.user_id=u.id and r.name=:role))
+            order by u.created_at desc,u.id
+            """, countQuery = """
+            select count(*) from swiftdrop.users u
+            where (:query = '' or lower(u.full_name) like concat('%', :query, '%') escape '!'
+                    or u.email_normalized like concat('%', :query, '%') escape '!')
+              and (:role = '' or exists (
+                    select 1 from swiftdrop.user_roles ur join swiftdrop.roles r on r.id=ur.role_id
+                    where ur.user_id=u.id and r.name=:role))
+            """, nativeQuery = true)
+    Page<User> searchForAdmin(@Param("query") String query, @Param("role") String role, Pageable pageable);
 }
